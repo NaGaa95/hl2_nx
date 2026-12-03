@@ -24,7 +24,7 @@ endif
 TARGET		:=	$(notdir $(CURDIR))
 APP_TITLE	:=	Half-Life 2
 APP_AUTHOR	:=	naga
-APP_VERSION	:=	1.0.5
+APP_VERSION	:=	1.0.6
 BUILD		:=	build
 SOURCES		:=	source
 DATA		:=	data
