@@ -15,6 +15,7 @@
 
 #include "util.h"
 #include "config.h"
+#include "nx2_platform.h"
 
 #if DEBUG_LOG
 
@@ -67,7 +68,11 @@ int debugPrintf(const char *text, ...) {
 
 // boost the CPU to 1785MHz while loading
 void cpu_boost(int on) {
+#ifdef __SWITCH2__
+  nx2SetCpuBoost(on);
+#else
   appletSetCpuBoostMode(on ? ApmCpuBoostMode_FastLoad : ApmCpuBoostMode_Normal);
+#endif
 }
 
 int ret0(void) { return 0; }

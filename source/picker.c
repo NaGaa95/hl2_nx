@@ -13,6 +13,7 @@
 
 #include "config.h"
 #include "gyro.h"
+#include "jcmouse.h"
 #include "picker.h"
 
 #define NUM_GAMES 3
@@ -25,7 +26,11 @@
 #define STICK_THRESHOLD 16000
 #define STICK_DEADZONE 8000
 #define OPTIONS_INDEX NUM_GAMES
+#ifdef __SWITCH2__
+#define NUM_OPTION_ROWS 13
+#else
 #define NUM_OPTION_ROWS 12
+#endif
 #define OPT_VISIBLE_ROWS 9
 
 #define OPT_ROW_GYRO          4
@@ -36,6 +41,7 @@
 #define OPT_ROW_GYRO_SPACE    9
 #define OPT_ROW_GYRO_TIGHTEN  10
 #define OPT_ROW_GYRO_ACCEL    11
+#define OPT_ROW_JOYCON_MOUSE  12
 
 #define GYRO_SENS_MIN  10
 #define GYRO_SENS_MAX  1000
@@ -722,6 +728,9 @@ static const char *option_label(int row) {
     "GYRO SPACE",
     "GYRO TIGHTEN",
     "GYRO ACCEL",
+#ifdef __SWITCH2__
+    "JOY-CON MOUSE",
+#endif
   };
   return labels[row];
 }
@@ -736,6 +745,7 @@ static int option_enabled(int row) {
   case OPT_ROW_GYRO_INVERT_Y: return config.gyro_invert_y;
   case OPT_ROW_GYRO_TIGHTEN: return config.gyro_tighten;
   case OPT_ROW_GYRO_ACCEL: return config.gyro_accel;
+  case OPT_ROW_JOYCON_MOUSE: return config.joycon_mouse;
   default: return 0;
   }
 }
@@ -750,6 +760,7 @@ static void toggle_option(int row) {
   case OPT_ROW_GYRO_INVERT_Y: config.gyro_invert_y = !config.gyro_invert_y; break;
   case OPT_ROW_GYRO_TIGHTEN: config.gyro_tighten = !config.gyro_tighten; break;
   case OPT_ROW_GYRO_ACCEL: config.gyro_accel = !config.gyro_accel; break;
+  case OPT_ROW_JOYCON_MOUSE: config.joycon_mouse = !config.joycon_mouse; break;
   default: return;
   }
   write_config(CONFIG_NAME);
@@ -787,6 +798,7 @@ static const char *option_reco(int row) {
   case OPT_ROW_GYRO_SPACE:   return "recommended: PLAYER";
   case OPT_ROW_GYRO_TIGHTEN: return "recommended: ON";
   case OPT_ROW_GYRO_ACCEL:   return "recommended: OFF";
+  case OPT_ROW_JOYCON_MOUSE: return "a Joy-Con on a surface or a USB mouse";
   default:                   return NULL;
   }
 }
@@ -1025,8 +1037,14 @@ static void save_selection(int selected) {
 
 int picker_run(void) {
   int result = -1;
+#ifdef __SWITCH2__
+  // the menu's own layout size; docked, the console scales it to the TV
+  int win_w = BASE_W;
+  int win_h = BASE_H;
+#else
   int win_w = appletGetOperationMode() == AppletOperationMode_Console ? 1920 : 1280;
   int win_h = appletGetOperationMode() == AppletOperationMode_Console ? 1080 : 720;
+#endif
   GameInstall install[NUM_GAMES];
 
   scan_installs(install);
@@ -1057,6 +1075,9 @@ int picker_run(void) {
   int screen_w = win_w;
   int screen_h = win_h;
   SDL_GetRendererOutputSize(ren, &screen_w, &screen_h);
+  int window_w = win_w;
+  int window_h = win_h;
+  SDL_GetWindowSize(win, &window_w, &window_h);
   if (screen_w <= 0 || screen_h <= 0) {
     screen_w = win_w;
     screen_h = win_h;
@@ -1104,8 +1125,14 @@ int picker_run(void) {
     if (pulse_time >= PULSE_PERIOD)
       pulse_time -= PULSE_PERIOD;
 
+#ifdef __SWITCH2__
+    jcmouse_pump(win);
+#endif
     SDL_Event ev;
     while (SDL_PollEvent(&ev)) {
+#ifdef __SWITCH2__
+      jcmouse_track(&ev);
+#endif
       switch (ev.type) {
       case SDL_QUIT:
         result = 0;
@@ -1286,9 +1313,20 @@ int picker_run(void) {
         }
         break;
 
+      case SDL_MOUSEBUTTONDOWN:
+        if (ev.button.which == SDL_TOUCH_MOUSEID || ev.button.button != SDL_BUTTON_LEFT ||
+            window_w <= 0 || window_h <= 0)
+          break;
+        // fall through
       case SDL_FINGERDOWN: {
-        int tx = (int)(ev.tfinger.x * (float)screen_w);
-        int ty = (int)(ev.tfinger.y * (float)screen_h);
+        int tx, ty;
+        if (ev.type == SDL_FINGERDOWN) {
+          tx = (int)(ev.tfinger.x * (float)screen_w);
+          ty = (int)(ev.tfinger.y * (float)screen_h);
+        } else {
+          tx = ev.button.x * screen_w / window_w;
+          ty = ev.button.y * screen_h / window_h;
+        }
         if (view == PICKER_MAIN) {
           SDL_Rect opt = options_button_rect(screen_w, screen_h);
           if (rect_contains(&opt, tx, ty)) {
@@ -1434,6 +1472,9 @@ int picker_run(void) {
       draw_language_menu(ren, screen_w, screen_h, language_selected, language_scroll,
                          lang_options, lang_count);
 
+#ifdef __SWITCH2__
+    jcmouse_draw_sdl(win, ren);
+#endif
     SDL_RenderPresent(ren);
   }
 

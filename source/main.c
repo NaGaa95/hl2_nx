@@ -26,6 +26,7 @@
 #include "picker.h"
 #include "game_patches.h"
 #include "controller.h"
+#include "nx2_platform.h"
 
 static void *heap_so_base = NULL;
 static size_t heap_so_limit = 0;
@@ -104,12 +105,22 @@ static void set_screen_size(void) {
   if (config.screen_width > 0 && config.screen_height > 0) {
     screen_width = config.screen_width;
     screen_height = config.screen_height;
+#ifdef __SWITCH2__
+  } else {
+    nx2ModeSize(&screen_width, &screen_height);
+    // docked, at most 1800 lines (3200x1800 on a 4K TV): the screen scales it up
+    if (screen_height > 1800) {
+      screen_width = screen_width * 1800 / screen_height;
+      screen_height = 1800;
+    }
+#else
   } else if (appletGetOperationMode() == AppletOperationMode_Console) {
     screen_width = 1920;
     screen_height = 1080;
   } else {
     screen_width = 1280;
     screen_height = 720;
+#endif
   }
 }
 
@@ -189,6 +200,10 @@ static const char *module_load_path(const char *name, char *path, size_t size) {
 }
 
 static void check_syscalls(void) {
+#ifdef __SWITCH2__
+  if (!nx2CanMapCode())
+    fatal_error("Code mapping is unavailable.\nStart kaiHEN's Homebrew Menu by holding R while launching a game.");
+#else
   if (!envIsSyscallHinted(0x77))
     fatal_error("svcMapProcessCodeMemory is unavailable.\nRun with a full title override, not applet mode.");
   if (!envIsSyscallHinted(0x78))
@@ -197,6 +212,7 @@ static void check_syscalls(void) {
     fatal_error("svcSetProcessMemoryPermission is unavailable.");
   if (envGetOwnProcessHandle() == INVALID_HANDLE)
     fatal_error("Own process handle is unavailable.");
+#endif
 }
 
 static void check_data(void) {

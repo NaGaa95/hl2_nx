@@ -45,6 +45,7 @@
 #include "dl_emu.h"
 #include "video_player.h"
 #include "archive_cache.h"
+#include "jcmouse.h"
 
 static int remove_cached(const char *path) {
   archive_cache_invalidate(path);
@@ -450,19 +451,33 @@ static SDL_bool SDL_GetWindowWMInfo_fake(SDL_Window *window, SDL_SysWMinfo *info
   return SDL_TRUE;
 }
 
+#ifdef __SWITCH2__
+static SDL_Window *mouse_window; // the engine's window, once it presents
+#endif
+
 static void SDL_GL_SwapWindow_fake(SDL_Window *window) {
   ++sdl_swap_count;
   apply_display_pass(window);
   gyro_frame();
+#ifdef __SWITCH2__
+  mouse_window = window;
+  jcmouse_draw_gl(window);
+#endif
   SDL_GL_SwapWindow(window);
 }
 
 // Source handles touch itself; drop SDL touch-to-mouse duplicates.
 static int SDL_PollEvent_fake(SDL_Event *event) {
+#ifdef __SWITCH2__
+  jcmouse_pump(mouse_window);
+#endif
   for (;;) {
     const int r = SDL_PollEvent(event);
     if (!r)
       return 0;
+#ifdef __SWITCH2__
+    jcmouse_track(event);
+#endif
     switch (event->type) {
       case SDL_MOUSEMOTION:
         if (event->motion.which == SDL_TOUCH_MOUSEID) continue;

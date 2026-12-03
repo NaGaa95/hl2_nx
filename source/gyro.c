@@ -17,6 +17,7 @@
 #include "gyro.h"
 #include "gyro_math.h"
 #include "config.h"
+#include "game_patches.h"
 #include "util.h"
 
 static HidSixAxisSensorHandle g_handles[2];
@@ -103,7 +104,8 @@ void gyro_frame(void) {
       stop_handles();   /* release the sensor when the feature is turned off */
     return;
   }
-  if (SDL_GetRelativeMouseMode() != SDL_TRUE)
+  // not in the menus, whose cursor would follow
+  if (SDL_GetRelativeMouseMode() != SDL_TRUE || game_ui_visible())
     return;
 
   /* Detect the active controller's style WITHOUT reconfiguring global HID

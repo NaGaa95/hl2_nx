@@ -33,6 +33,12 @@ To install, create `/switch/hl2_nx/` on your SD card and lay it out like this:
 
 Episode One / Two need episodic `libclient.so` and `libserver.so` in `lib/episodic/` from [HERE](https://nc.workbench.network/s/gdRnpcc2zrXz5Xg/download?path=%2F&files=episodic-1.06_96.apk).
 
+**Nintendo Switch 2:** use `hl2_nx2.nro` instead of `hl2_nx.nro`, in the same folder with the
+same files, and start it from kaiHEN's Homebrew Menu (hold R while launching a game).
+It runs at 1080p in handheld mode and at the TV's resolution, up to 1800p, when docked.
+A Joy-Con slid on a flat surface (or a USB mouse) works as a mouse in the launcher and the game menus
+(JOY-CON MOUSE in the launcher options turns it off).
+
 ### Notes
 
 This will not work in applet/album mode — use a game override (hold R on a title) or a forwarder.
@@ -54,6 +60,10 @@ You need devkitA64 plus the following pacman packages:
 * `switch-libdrm_nouveau`
 * `switch-zlib`
 * `switch-ffmpeg`
+
+For the Switch 2 (`hl2_nx2.nro`), build with `make SWITCH2=1`. It needs the ounce-devkit's libounce
+and libkaihen, and the Mesa 20 Switch 2 SDK (`mesa-20.1.0-rc3-switch2-horizon-sdk`, from the `mesa20`
+branch of [mesa-nx](https://github.com/NaGaa95/mesa-nx)) in `portlibs/switch2` or given with `SWITCH2_MESA=<path>`.
 
 ### Credits
 

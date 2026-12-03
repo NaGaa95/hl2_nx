@@ -7,7 +7,12 @@ $(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/de
 endif
 
 TOPDIR ?= $(CURDIR)
+# make SWITCH2=1 builds for the Switch 2 (kaiHEN homebrew) with the ounce-devkit's libounce
+ifeq ($(SWITCH2),1)
+include $(DEVKITPRO)/libounce/switch2_rules
+else
 include $(DEVKITPRO)/libnx/switch_rules
+endif
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
@@ -26,10 +31,19 @@ DATA		:=	data
 INCLUDES	:=	include
 ROMFS		:=	romfs
 
+ifeq ($(SWITCH2),1)
+TARGET		:=	$(TARGET)2
+BUILD		:=	build_switch2
+endif
+
 #---------------------------------------------------------------------------------
 # options for code generation
 #---------------------------------------------------------------------------------
+ifeq ($(SWITCH2),1)
+ARCH	:=	$(SWITCH2_CPU) -mtp=soft -fPIE
+else
 ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
+endif
 
 CFLAGS	:=	-g -Wall -O2 -ffunction-sections \
 			$(ARCH) $(DEFINES)
@@ -39,20 +53,38 @@ CFLAGS	+=	$(INCLUDE) -D__SWITCH__
 CXXFLAGS	:= $(CFLAGS)
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=$(DEVKITPRO)/libnx/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-specs=$(LIBNX)/switch.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
 # switch-sdl2 provides the SDL_* surface the Source modules import;
 # switch-mesa (EGL/GLES) backs the dlopen("libEGL.so"/"libGLESv3.so")
 # pseudo-modules togl resolves GL entry points from.
 # switch-ffmpeg decodes the startup videos (Valve logo / Bink); its libs have
 # circular deps so wrap them in a link group. bz2/dav1d are avcodec deps.
+ifneq ($(SWITCH2),1)
 # Publish all EGL presentation paths, including guest import tables.
 LDFLAGS += -Wl,--wrap=eglSwapBuffers,--wrap=eglGetProcAddress,--wrap=__libnx_exit
+endif
 
 LIBS	:= -lSDL2_image -ljpeg -lpng -lwebp \
 		-lSDL2 -lEGL -lGLESv2 -lglapi -ldrm_nouveau \
 		-Wl,--start-group -lavformat -lavcodec -lswscale -lswresample -lavutil -lbz2 -ldav1d -Wl,--end-group \
 		-lz -lnx -lm
+
+ifeq ($(SWITCH2),1)
+# Switch 2: Mesa 20's Switch 2 SDK (mesa-20.1.0-rc3-switch2-horizon-sdk, installed
+# in portlibs/switch2 or given as SWITCH2_MESA) and kaiHEN's code mapping (libkaihen)
+SWITCH2_MESA	?=	$(PORTLIBS_SWITCH2)
+ifneq ($(MAKECMDGOALS),clean)
+ifeq ($(wildcard $(SWITCH2_MESA)/lib/libmesa_egl.a),)
+$(error "No Switch 2 Mesa SDK in $(SWITCH2_MESA): install mesa-20.1.0-rc3-switch2-horizon-sdk there or set SWITCH2_MESA")
+endif
+endif
+CPPFLAGS	:=	-I$(SWITCH2_MESA)/include $(CPPFLAGS)
+OVERLAY_LIBPATHS	:=	-L$(SWITCH2_MESA)/lib $(OVERLAY_LIBPATHS)
+LIBS	:=	-lkaihen $(filter-out -lGLESv1_CM,$(LIBS))
+LDFLAGS	+=	-Wl,--wrap=hidInitializeKeyboard,--wrap=hidInitializeMouse,--wrap=hidInitializeTouchScreen \
+			-Wl,--wrap=__libnx_exit,--wrap=__nx_exit
+endif
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing

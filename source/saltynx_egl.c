@@ -1,4 +1,5 @@
 /* SaltyNX telemetry for static Mesa and Android EGL import bridges. */
+#ifndef __SWITCH2__
 #include <stdint.h>
 #include <string.h>
 #include <EGL/egl.h>
@@ -41,3 +42,4 @@ __eglMustCastToProperFunctionPointerType __wrap_eglGetProcAddress(const char *na
         return (__eglMustCastToProperFunctionPointerType)__wrap_eglSwapBuffers;
     return __real_eglGetProcAddress(name);
 }
+#endif

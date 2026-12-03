@@ -101,6 +101,22 @@ static int patch_video_gamma_button(so_module *gameui) {
   return 1;
 }
 
+int game_ui_visible(void) {
+  static void *engine_vgui;
+  if (!engine_vgui) {
+    so_module *engine = so_find_module("libengine.so");
+    void *(*create_interface)(const char *, int *) =
+        engine ? (void *)so_find_addr_rx(engine, "CreateInterface") : NULL;
+    if (create_interface)
+      engine_vgui = create_interface("VEngineVGui001", NULL);
+    if (!engine_vgui)
+      return 0;
+  }
+  // IEngineVGui: the two destructors, GetPanel, IsGameUIVisible
+  int (*is_game_ui_visible)(void *) = (*(void ***)engine_vgui)[3];
+  return is_game_ui_visible(engine_vgui) & 1;
+}
+
 void apply_game_patches(void) {
   so_module *gameui = so_find_module("libGameUI.so");
   if (gameui) {

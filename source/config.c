@@ -29,7 +29,8 @@
   CONFIG_VAR_INT(gyro_invert_y); \
   CONFIG_VAR_INT(gyro_space); \
   CONFIG_VAR_INT(gyro_tighten); \
-  CONFIG_VAR_INT(gyro_accel);
+  CONFIG_VAR_INT(gyro_accel); \
+  CONFIG_VAR_INT(joycon_mouse);
 
 Config config;
 
@@ -115,6 +116,7 @@ int read_config(const char *file) {
   config.gyro_space = 0;
   config.gyro_tighten = 0;
   config.gyro_accel = 0;
+  config.joycon_mouse = 1;
 
   FILE *f = fopen(file, "r");
   if (f == NULL)

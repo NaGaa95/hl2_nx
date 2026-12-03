@@ -22,6 +22,18 @@ typedef struct {
   uintptr_t func;
 } DynLibFunction;
 
+#ifdef __SWITCH2__
+// a run of pages so_finalize mapped: code through kaiHEN's RO (RX), the rest
+// as an svcMapMemory mirror (RW)
+typedef struct {
+  uint32_t page;
+  uint32_t num_pages;
+  int code;
+} so_run;
+
+#define SO_MAX_RUNS (SO_MAX_SEGMENTS * 2 + 1)
+#endif
+
 typedef struct so_module {
   struct so_module *next;
   char name[64];
@@ -52,6 +64,11 @@ typedef struct so_module {
   // initializers can run after the temp file image is freed
   void (**init_array)(void);
   int num_init;
+
+#ifdef __SWITCH2__
+  so_run runs[SO_MAX_RUNS];
+  int num_runs;
+#endif
 } so_module;
 
 void hook_arm64(uintptr_t addr, uintptr_t dst);
@@ -75,6 +92,10 @@ uintptr_t so_lookup_export(so_module *mod, const char *name);
 DynLibFunction *so_find_import(DynLibFunction *funcs, int num_funcs, const char *name);
 void so_finalize(so_module *mod);
 int so_unload(so_module *mod);
+#ifdef __SWITCH2__
+// unmaps every module's data mirror at exit; the homebrew loader releases the code
+void so_unmap_mirrors(void);
+#endif
 
 // loaded module list access for the dl* emulation
 so_module *so_first(void);

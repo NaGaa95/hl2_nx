@@ -1348,6 +1348,27 @@ int setvbuf_fake(FILE *f, char *buf, int mode, size_t size) {
 // fail cleanly.
 // ---------------------------------------------------------------------------
 
+#ifdef __SWITCH2__
+// the Switch 2's six Cortex-A78C cores
+#define FAKE_CPUINFO_CORE(n) \
+  "processor\t: " #n "\n" \
+  "physical id\t: 0\n" \
+  "core id\t\t: " #n "\n" \
+  "model name\t: ARMv8 Processor rev 1 (v8l)\n" \
+  "BogoMIPS\t: 38.40\n" \
+  "Features\t: fp asimd evtstrm aes pmull sha1 sha2 crc32\n" \
+  "CPU implementer\t: 0x41\n" \
+  "CPU architecture: 8\n" \
+  "CPU variant\t: 0x0\n" \
+  "CPU part\t: 0xd4b\n" \
+  "CPU revision\t: 1\n" \
+  "\n"
+
+static const char fake_cpuinfo[] =
+  FAKE_CPUINFO_CORE(0) FAKE_CPUINFO_CORE(1) FAKE_CPUINFO_CORE(2)
+  FAKE_CPUINFO_CORE(3) FAKE_CPUINFO_CORE(4) FAKE_CPUINFO_CORE(5)
+  "Hardware\t: Nintendo Switch 2\n";
+#else
 static const char fake_cpuinfo[] =
   "processor\t: 0\n"
   "physical id\t: 0\n"
@@ -1386,6 +1407,7 @@ static const char fake_cpuinfo[] =
   "CPU revision\t: 1\n"
   "\n"
   "Hardware\t: Nintendo Switch\n";
+#endif
 
 static const char fake_meminfo[] =
   "MemTotal:        3276800 kB\n"

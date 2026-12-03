@@ -44,6 +44,7 @@ typedef struct {
   int gyro_space;     /* 0 local, 1 world, 2 player (see gyro.h) */
   int gyro_tighten;   /* anti-drift taper near zero */
   int gyro_accel;     /* speed-based acceleration multiplier */
+  int joycon_mouse;   /* Switch 2: a Joy-Con on a surface or a USB mouse as the mouse */
 } Config;
 
 extern Config config;

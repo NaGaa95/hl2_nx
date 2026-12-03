@@ -5,4 +5,7 @@
 
 void apply_game_patches(void);
 
+// whether the engine shows its menus (IEngineVGui::IsGameUIVisible)
+int game_ui_visible(void);
+
 #endif
